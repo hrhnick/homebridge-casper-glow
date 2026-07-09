@@ -1,5 +1,6 @@
 import { Service, PlatformAccessory, CharacteristicValue } from 'homebridge';
 import { CasperGlowPlatform } from './platform.js';
+import noble from '@abandonware/noble';
 
 const SERVICE_UUID = 'ce13f000410a47ec98443151eb42b322';
 const ON_OFF_CHAR_UUID = 'ce13f002410a47ec98443151eb42b322';
@@ -8,8 +9,8 @@ const BRIGHTNESS_CHAR_UUID = 'ce13f006410a47ec98443151eb42b322';
 export class CasperGlowAccessory {
   private service: Service;
   public isConnected = false;
-  private peripheral: any = null;
-  private characteristics: { [key: string]: any } = {};
+  private peripheral: noble.Peripheral | null = null;
+  private characteristics: { [key: string]: noble.Characteristic } = {};
 
   private state = {
     isOn: false,
@@ -33,15 +34,19 @@ export class CasperGlowAccessory {
       .onSet(this.setBrightness.bind(this));
   }
 
-  public setPeripheral(peripheral: any) {
+  public setPeripheral(peripheral: noble.Peripheral) {
     this.peripheral = peripheral;
     this.connectToDevice();
   }
 
   private connectToDevice() {
     this.isConnected = true;
+    
+    if (!this.peripheral) {
+      return;
+    }
 
-    this.peripheral.connect((error: any) => {
+    this.peripheral.connect((error: string | Error | null | undefined) => {
       if (error) {
         this.platform.log.error(`[${this.accessory.displayName}] Connection failed:`, error);
         this.isConnected = false;
@@ -49,10 +54,10 @@ export class CasperGlowAccessory {
       }
       this.platform.log.info(`[${this.accessory.displayName}] Connected successfully.`);
 
-      this.peripheral.discoverSomeServicesAndCharacteristics(
+      this.peripheral?.discoverSomeServicesAndCharacteristics(
         [SERVICE_UUID],
         [ON_OFF_CHAR_UUID, BRIGHTNESS_CHAR_UUID],
-        (err: any, services: any, characteristics: any[]) => {
+        (err: string | Error | null | undefined, services: noble.Service[], characteristics: noble.Characteristic[]) => {
           if (err) {
             this.platform.log.error(`[${this.accessory.displayName}] Error mapping characteristics:`, err);
             return;
@@ -84,8 +89,10 @@ export class CasperGlowAccessory {
     const char = this.characteristics[ON_OFF_CHAR_UUID];
     if (char) {
       const buffer = Buffer.from([value ? 0x01 : 0x00]);
-      char.write(buffer, false, (err: any) => {
-        if (err) this.platform.log.error(`[${this.accessory.displayName}] Power write failed:`, err);
+      char.write(buffer, false, (err: string | Error | null | undefined) => {
+        if (err) {
+          this.platform.log.error(`[${this.accessory.displayName}] Power write failed:`, err);
+        }
       });
     }
   }
@@ -99,8 +106,10 @@ export class CasperGlowAccessory {
     const char = this.characteristics[BRIGHTNESS_CHAR_UUID];
     if (char) {
       const buffer = Buffer.from([this.state.brightness]);
-      char.write(buffer, false, (err: any) => {
-        if (err) this.platform.log.error(`[${this.accessory.displayName}] Brightness write failed:`, err);
+      char.write(buffer, false, (err: string | Error | null | undefined) => {
+        if (err) {
+          this.platform.log.error(`[${this.accessory.displayName}] Brightness write failed:`, err);
+        }
       });
     }
   }

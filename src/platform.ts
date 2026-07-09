@@ -30,7 +30,9 @@ export class CasperGlowPlatform implements DynamicPlatformPlugin {
     const devices = this.config.devices as Array<{ name: string; macAddress: string }> || [];
 
     for (const device of devices) {
-      if (!device.macAddress) continue;
+      if (!device.macAddress) {
+        continue;
+      }
       
       const uuid = this.api.hap.uuid.generate(device.macAddress.toLowerCase());
       let accessory = this.accessories.get(uuid);
