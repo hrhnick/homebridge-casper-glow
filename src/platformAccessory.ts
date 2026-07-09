@@ -1,148 +1,107 @@
-import type { CharacteristicValue, PlatformAccessory, Service } from 'homebridge';
+import { Service, PlatformAccessory, CharacteristicValue } from 'homebridge';
+import { CasperGlowPlatform } from './platform.js';
 
-import type { ExampleHomebridgePlatform } from './platform.js';
+const SERVICE_UUID = 'ce13f000410a47ec98443151eb42b322';
+const ON_OFF_CHAR_UUID = 'ce13f002410a47ec98443151eb42b322';
+const BRIGHTNESS_CHAR_UUID = 'ce13f006410a47ec98443151eb42b322';
 
-/**
- * Platform Accessory
- * An instance of this class is created for each accessory your platform registers
- * Each accessory may expose multiple services of different service types.
- */
-export class ExamplePlatformAccessory {
+export class CasperGlowAccessory {
   private service: Service;
+  public isConnected = false;
+  private peripheral: any = null;
+  private characteristics: { [key: string]: any } = {};
 
-  /**
-   * These are just used to create a working example
-   * You should implement your own code to track the state of your accessory
-   */
-  private exampleStates = {
-    On: false,
-    Brightness: 100,
+  private state = {
+    isOn: false,
+    brightness: 100,
   };
 
   constructor(
-    private readonly platform: ExampleHomebridgePlatform,
+    private readonly platform: CasperGlowPlatform,
     private readonly accessory: PlatformAccessory,
   ) {
-    // set accessory information
-    this.accessory.getService(this.platform.Service.AccessoryInformation)!
-      .setCharacteristic(this.platform.Characteristic.Manufacturer, 'Default-Manufacturer')
-      .setCharacteristic(this.platform.Characteristic.Model, 'Default-Model')
-      .setCharacteristic(this.platform.Characteristic.SerialNumber, 'Default-Serial');
+    this.service = this.accessory.getService(this.platform.Service.Lightbulb) || this.accessory.addService(this.platform.Service.Lightbulb);
 
-    // get the LightBulb service if it exists, otherwise create a new LightBulb service
-    // you can create multiple services for each accessory
+    this.service.setCharacteristic(this.platform.Characteristic.Name, accessory.context.device.name);
 
-    if (accessory.context.device.CustomService) {
-      // This is only required when using Custom Services and Characteristics not support by HomeKit
-      this.service = this.accessory.getService(this.platform.CustomServices[accessory.context.device.CustomService]) ||
-        this.accessory.addService(this.platform.CustomServices[accessory.context.device.CustomService]);
-    } else {
-      this.service = this.accessory.getService(this.platform.Service.Lightbulb) || this.accessory.addService(this.platform.Service.Lightbulb);
-    }
-
-    // set the service name, this is what is displayed as the default name on the Home app
-    // in this example we are using the name we stored in the `accessory.context` in the `discoverDevices` method.
-    this.service.setCharacteristic(this.platform.Characteristic.Name, accessory.context.device.exampleDisplayName);
-
-    // each service must implement at-minimum the "required characteristics" for the given service type
-    // see https://developers.homebridge.io/#/service/Lightbulb
-
-    // register handlers for the On/Off Characteristic
     this.service.getCharacteristic(this.platform.Characteristic.On)
-      .onSet(this.setOn.bind(this)) // SET - bind to the `setOn` method below
-      .onGet(this.getOn.bind(this)); // GET - bind to the `getOn` method below
+      .onGet(this.getOn.bind(this))
+      .onSet(this.setOn.bind(this));
 
-    // register handlers for the Brightness Characteristic
     this.service.getCharacteristic(this.platform.Characteristic.Brightness)
-      .onSet(this.setBrightness.bind(this)); // SET - bind to the `setBrightness` method below
-
-    /**
-     * Creating multiple services of the same type.
-     *
-     * To avoid "Cannot add a Service with the same UUID another Service without also defining a unique 'subtype' property." error,
-     * when creating multiple services of the same type, you need to use the following syntax to specify a name and subtype id:
-     * this.accessory.getService('NAME') || this.accessory.addService(this.platform.Service.Lightbulb, 'NAME', 'USER_DEFINED_SUBTYPE_ID');
-     *
-     * The USER_DEFINED_SUBTYPE must be unique to the platform accessory (if you platform exposes multiple accessories, each accessory
-     * can use the same subtype id.)
-     */
-
-    // Example: add two "motion sensor" services to the accessory
-    const motionSensorOneService = this.accessory.getService('Motion Sensor One Name')
-      || this.accessory.addService(this.platform.Service.MotionSensor, 'Motion Sensor One Name', 'YourUniqueIdentifier-1');
-
-    const motionSensorTwoService = this.accessory.getService('Motion Sensor Two Name')
-      || this.accessory.addService(this.platform.Service.MotionSensor, 'Motion Sensor Two Name', 'YourUniqueIdentifier-2');
-
-    /**
-     * Updating characteristics values asynchronously.
-     *
-     * Example showing how to update the state of a Characteristic asynchronously instead
-     * of using the `on('get')` handlers.
-     * Here we change update the motion sensor trigger states on and off every 10 seconds
-     * the `updateCharacteristic` method.
-     *
-     */
-    let motionDetected = false;
-    setInterval(() => {
-      // EXAMPLE - inverse the trigger
-      motionDetected = !motionDetected;
-
-      // push the new value to HomeKit
-      motionSensorOneService.updateCharacteristic(this.platform.Characteristic.MotionDetected, motionDetected);
-      motionSensorTwoService.updateCharacteristic(this.platform.Characteristic.MotionDetected, !motionDetected);
-
-      this.platform.log.debug('Triggering motionSensorOneService:', motionDetected);
-      this.platform.log.debug('Triggering motionSensorTwoService:', !motionDetected);
-    }, 10000);
+      .onGet(this.getBrightness.bind(this))
+      .onSet(this.setBrightness.bind(this));
   }
 
-  /**
-   * Handle "SET" requests from HomeKit
-   * These are sent when the user changes the state of an accessory, for example, turning on a Light bulb.
-   */
-  async setOn(value: CharacteristicValue) {
-    // implement your own code to turn your device on/off
-    this.exampleStates.On = value as boolean;
-
-    this.platform.log.debug('Set Characteristic On ->', value);
+  public setPeripheral(peripheral: any) {
+    this.peripheral = peripheral;
+    this.connectToDevice();
   }
 
-  /**
-   * Handle the "GET" requests from HomeKit
-   * These are sent when HomeKit wants to know the current state of the accessory, for example, checking if a Light bulb is on.
-   *
-   * GET requests should return as fast as possible. A long delay here will result in
-   * HomeKit being unresponsive and a bad user experience in general.
-   *
-   * If your device takes time to respond you should update the status of your device
-   * asynchronously instead using the `updateCharacteristic` method instead.
-   * In this case, you may decide not to implement `onGet` handlers, which may speed up
-   * the responsiveness of your device in the Home app.
+  private connectToDevice() {
+    this.isConnected = true;
 
-   * @example
-   * this.service.updateCharacteristic(this.platform.Characteristic.On, true)
-   */
+    this.peripheral.connect((error: any) => {
+      if (error) {
+        this.platform.log.error(`[${this.accessory.displayName}] Connection failed:`, error);
+        this.isConnected = false;
+        return;
+      }
+      this.platform.log.info(`[${this.accessory.displayName}] Connected successfully.`);
+
+      this.peripheral.discoverSomeServicesAndCharacteristics(
+        [SERVICE_UUID],
+        [ON_OFF_CHAR_UUID, BRIGHTNESS_CHAR_UUID],
+        (err: any, services: any, characteristics: any[]) => {
+          if (err) {
+            this.platform.log.error(`[${this.accessory.displayName}] Error mapping characteristics:`, err);
+            return;
+          }
+
+          characteristics.forEach((char) => {
+            this.characteristics[char.uuid] = char;
+          });
+
+          this.platform.log.info(`[${this.accessory.displayName}] Ready for HomeKit commands.`);
+        },
+      );
+    });
+
+    this.peripheral.on('disconnect', () => {
+      this.platform.log.warn(`[${this.accessory.displayName}] Lost connection.`);
+      this.characteristics = {};
+      this.isConnected = false;
+      this.peripheral = null;
+    });
+  }
+
   async getOn(): Promise<CharacteristicValue> {
-    // implement your own code to check if the device is on
-    const isOn = this.exampleStates.On;
-
-    this.platform.log.debug('Get Characteristic On ->', isOn);
-
-    // if you need to return an error to show the device as "Not Responding" in the Home app:
-    // throw new this.platform.api.hap.HapStatusError(this.platform.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
-
-    return isOn;
+    return this.state.isOn;
   }
 
-  /**
-   * Handle "SET" requests from HomeKit
-   * These are sent when the user changes the state of an accessory, for example, changing the Brightness
-   */
-  async setBrightness(value: CharacteristicValue) {
-    // implement your own code to set the brightness
-    this.exampleStates.Brightness = value as number;
+  async setOn(value: CharacteristicValue) {
+    this.state.isOn = value as boolean;
+    const char = this.characteristics[ON_OFF_CHAR_UUID];
+    if (char) {
+      const buffer = Buffer.from([value ? 0x01 : 0x00]);
+      char.write(buffer, false, (err: any) => {
+        if (err) this.platform.log.error(`[${this.accessory.displayName}] Power write failed:`, err);
+      });
+    }
+  }
 
-    this.platform.log.debug('Set Characteristic Brightness -> ', value);
+  async getBrightness(): Promise<CharacteristicValue> {
+    return this.state.brightness;
+  }
+
+  async setBrightness(value: CharacteristicValue) {
+    this.state.brightness = value as number;
+    const char = this.characteristics[BRIGHTNESS_CHAR_UUID];
+    if (char) {
+      const buffer = Buffer.from([this.state.brightness]);
+      char.write(buffer, false, (err: any) => {
+        if (err) this.platform.log.error(`[${this.accessory.displayName}] Brightness write failed:`, err);
+      });
+    }
   }
 }

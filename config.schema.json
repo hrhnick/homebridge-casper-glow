@@ -1,17 +1,30 @@
 {
-  "pluginAlias": "ExampleHomebridgePlugin",
+  "pluginAlias": "CasperGlowPlatform",
   "pluginType": "platform",
   "singular": true,
-  "strictValidation": false,
   "schema": {
     "type": "object",
-    "required": ["name"],
-    "additionalProperties": false,
     "properties": {
-      "name": {
-        "title": "Name",
-        "type": "string",
-        "default": "Example Dynamic Platform"
+      "devices": {
+        "title": "Casper Glow Lights",
+        "type": "array",
+        "buttonText": "Add New Casper Glow",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "title": "Light Name",
+              "type": "string",
+              "required": true,
+              "default": "Casper Glow"
+            },
+            "macAddress": {
+              "title": "Bluetooth MAC Address",
+              "type": "string",
+              "required": true
+            }
+          }
+        }
       }
     }
   }
