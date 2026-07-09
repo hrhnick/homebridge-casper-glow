@@ -1,6 +1,6 @@
 {
   "name": "homebridge-casper-glow",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "displayName": "Casper Glow",
   "description": "Homebridge platform plugin to connect and control multiple Casper Glow lights via Bluetooth Low Energy (BLE).",
   "license": "MIT",
