@@ -1,7 +1,7 @@
 # homebridge-casper-glow
 
 [![npm version](https://badgen.net/npm/v/homebridge-casper-glow)](https://www.npmjs.com/package/homebridge-casper-glow)
-[![verified-by-homebridge](https://badgen.net/badge/homebridge/verified/purple)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
+
 
 A Homebridge platform plugin to connect and control multiple **Casper Glow** lights via Bluetooth Low Energy (BLE). 
 
