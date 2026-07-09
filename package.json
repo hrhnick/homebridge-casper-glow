@@ -1,47 +1,48 @@
 {
-  "name": "homebridge-plugin-name",
-  "displayName": "Plugin Name",
-  "type": "module",
+  "name": "homebridge-casper-glow",
   "version": "1.0.1",
-  "private": true,
-  "description": "A short description about what your plugin does.",
-  "author": "Your Name",
-  "license": "Apache-2.0",
-  "homepage": "https://github.com/USERNAME/GITHUB_PROJECT_NAME#readme",
+  "displayName": "Casper Glow",
+  "description": "Homebridge platform plugin to connect and control multiple Casper Glow lights via Bluetooth Low Energy (BLE).",
+  "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/USERNAME/GITHUB_PROJECT_NAME.git"
+    "url": "git+https://github.com/hrhnick/homebridge-casper-glow.git"
   },
   "bugs": {
-    "url": "https://github.com/USERNAME/GITHUB_PROJECT_NAME/issues"
+    "url": "https://github.com/hrhnick/homebridge-casper-glow/issues"
   },
-  "keywords": [
-    "homebridge-plugin"
-  ],
-  "main": "dist/index.js",
+  "homepage": "https://github.com/hrhnick/homebridge-casper-glow#readme",
   "engines": {
-    "node": "^22.10.0 || ^24.0.0",
-    "homebridge": "^1.8.0 || ^2.0.0"
+    "node": "^18.20.0 || ^20.10.0 || ^22.0.0",
+    "homebridge": "^1.8.0 || ^2.0.0-beta.0"
   },
+  "main": "dist/index.js",
+  "types": "dist/index.js",
+  "type": "module",
+  "keywords": [
+    "homebridge-plugin",
+    "casper",
+    "glow",
+    "bluetooth",
+    "ble"
+  ],
   "scripts": {
-    "build": "rimraf ./dist && tsc",
     "lint": "eslint . --max-warnings=0",
+    "build": "rimraf dist && tsc",
     "prepublishOnly": "npm run lint && npm run build",
-    "watch": "npm run build && npm link && nodemon"
+    "watch": "rimraf dist && tsc --watch"
   },
   "dependencies": {
-    "@abandonware/noble": "^1.9.2-26",
-    "homebridge-lib": "^8.0.1"
+    "@abandonware/noble": "^1.9.2-26"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@types/node": "^25.9.5",
-    "eslint": "^10.3.0",
-    "homebridge": "^2.0.0",
-    "nodemon": "^3.1.14",
-    "rimraf": "^6.1.3",
-    "ts-node": "^10.9.2",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.59.2"
+    "@types/noble": "^1.9.1",
+    "@types/node": "^22.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0",
+    "homebridge": "^1.8.0",
+    "rimraf": "^6.0.0",
+    "typescript": "^5.5.0"
   }
 }
